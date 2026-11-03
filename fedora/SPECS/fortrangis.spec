@@ -1,4 +1,4 @@
-%global releaseno 3
+%global releaseno 4
 # Note: define srcarchivename in CI build only.
 %{!?srcarchivename: %global srcarchivename %{name}-%{version}-%{releaseno}}
 
@@ -19,21 +19,29 @@ BuildRequires: shapelib-devel
 BuildRequires: proj-devel
 BuildRequires: gdal-devel
 
+%if 0%{?fedora} < 9 || 0%{?rhel}
+%define _fmoddir       %{_libdir}/gfortran/modules
+%endif
+
 %package -n fortrangis-devel
 Summary:  FortranGIS development files
 Group: Applications/GIS
 Requires: %{name}
 
+%if 0%{?fedora} >= 9
 %package -n fortrangis-doc
 Summary:  FortranGIS documentation
 Group: Applications/GIS
+%endif
 
 %description -n fortrangis-devel
 Development files, necessary for building applications using
 FortranGIS
 
+%if 0%{?fedora} >= 9
 %description -n fortrangis-doc
 Doxygen documentation for FortranGIS package
+%endif
 
 %description
 FortranGIS is a collection of Fortran interfaces to the most common
@@ -53,9 +61,10 @@ make
 
 %install
 make DESTDIR=%{buildroot} install
+%if 0%{?fedora} >= 9  || 0%{?rhel}
 mkdir -p $RPM_BUILD_ROOT%{_fmoddir}
 mv $RPM_BUILD_ROOT%{_includedir}/*.mod $RPM_BUILD_ROOT%{_fmoddir}
-
+%endif
 
 %clean
 [ "%{buildroot}" != / ] && rm -rf "%{buildroot}"
@@ -70,11 +79,17 @@ mv $RPM_BUILD_ROOT%{_includedir}/*.mod $RPM_BUILD_ROOT%{_fmoddir}
 %{_libdir}/*.a
 %exclude %{_libdir}/*.la
 %{_libdir}/*.so
+%if 0%{?fedora} < 9  && !0%{?rhel}
+%{_includedir}/*
+%else
 %{_fmoddir}/*.mod
+%endif
 
+%if 0%{?fedora} >= 9
 %files -n fortrangis-doc
 %defattr(-,root,root,-)
 %doc %{_datadir}/doc/%{name}-%{version}/html
+%endif
 
 %pre
 
@@ -85,6 +100,9 @@ mv $RPM_BUILD_ROOT%{_includedir}/*.mod $RPM_BUILD_ROOT%{_fmoddir}
 %postun
 
 %changelog
+* Tue Nov 03 2026 Daniele Branchini  <dbranchini@arpae.it> - 3.0-4
+- Specfile cleaned up too much
+
 * Tue Nov 03 2026 Daniele Branchini  <dbranchini@arpae.it> - 3.0-3
 - Fixed typo and cleaned up specfile
 
